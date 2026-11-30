@@ -1,0 +1,29 @@
+#!/bin/sh
+# sommelier patch [--add-nvda] <game folder>: put Sommelier's DLLs into a Windows game and say which launch
+# options it needs. sommelier unpatch <game folder>: undo that. See mac/Sommelier/Patcher.cs.
+# sommelier bottle [--remove] <bottle>: give a CrossOver bottle or Wine prefix Sommelier's SAPI, OneCore and NVDA
+# server. See mac/Sommelier/Bottle.cs.
+# sommelier setup [--remove] <Steam game> | <game exe>: all of that for one game, with its launch options or a
+# launcher. See mac/Sommelier/Setup.cs.
+# sommelier voices [--all]: the Mac voice and rate each Windows voice speaks with, and the Mac voices to choose
+# from. See mac/Sommelier/Voices.cs.
+# sommelier install <installer or archive>: install a Windows game without the installer's windows, then set it
+# up. See mac/Sommelier/Install.cs.
+# sommelier uninstall --yes: take Sommelier out of every game and bottle, then delete its files. See
+# mac/Sommelier/Uninstall.cs.
+# install.sh links it into ~/.local/bin, so find the real file before looking beside it.
+here=$(dirname "$(readlink -f "$0")")
+case ${1:-} in
+  patch | unpatch | bottle | setup | install | voices | games | uninstall) exec "$here/helper/Sommelier" "$@" ;;
+  *)
+    echo "usage: sommelier patch [--add-nvda] <game folder>" >&2
+    echo "       sommelier unpatch <game folder>" >&2
+    echo "       sommelier bottle [--remove] <bottle name or prefix folder>" >&2
+    echo "       sommelier setup [--remove] <Steam game name or app id>" >&2
+    echo "       sommelier setup [--remove] [--add-nvda] [--bottle <CrossOver bottle>] <game exe> [-- arguments]" >&2
+    echo "       sommelier install [--bottle <CrossOver bottle>] <installer or archive>" >&2
+    echo "       sommelier voices [--all]" >&2
+    echo "       sommelier uninstall --yes" >&2
+    exit 2
+    ;;
+esac

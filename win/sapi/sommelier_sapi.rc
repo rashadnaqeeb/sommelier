@@ -1,0 +1,7 @@
+// The corrected SpeechLib type library (typelib/make_typelib.sh), loaded from the DLL itself; one per bitness, so
+// RegisterTypeLib files it under win32 or win64 to match.
+#ifdef _WIN64
+1 TYPELIB "typelib/speechlib64.tlb"
+#else
+1 TYPELIB "typelib/speechlib32.tlb"
+#endif

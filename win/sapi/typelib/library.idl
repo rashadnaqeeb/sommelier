@@ -1,0 +1,119 @@
+/*
+ * The library block of sommelier_sapi.dll's type library, in place of the one at the end of Wine's sapi.idl
+ * (make_typelib.sh puts it there). It differs from Wine's in three ways:
+ * - its own library ID, so the corrected library never collides with Wine's SpeechLib, which a prefix update
+ *   registers again (CLAUDE.md, SAPI);
+ * - SpVoice's event interface, _ISpeechVoiceEvents, which Wine's IDL leaves out, as SpVoice's default source;
+ * - SpMemoryStream, which Wine does not have.
+ * The DISPIDs and the event interface's IID are SAPI 5.4's.
+ */
+
+[
+    helpstring("Speech Object Library"),
+    uuid(888e36f0-e5b4-4d9a-b38a-33eba1e0ca4b),
+    version(5.4)
+]
+library SpeechLib
+{
+    importlib("stdole2.tlb");
+
+#include "sapiaut.idl"
+
+    [
+        uuid(a372acd1-3bef-4bbd-8ffb-cb3e2b416af8),
+        hidden
+    ]
+    dispinterface _ISpeechVoiceEvents
+    {
+    properties:
+    methods:
+        [id(1)] void StartStream([in] long StreamNumber, [in] VARIANT StreamPosition);
+        [id(2)] void EndStream([in] long StreamNumber, [in] VARIANT StreamPosition);
+        [id(3)] void VoiceChange([in] long StreamNumber, [in] VARIANT StreamPosition,
+                                 [in] ISpeechObjectToken *VoiceObjectToken);
+        [id(4)] void Bookmark([in] long StreamNumber, [in] VARIANT StreamPosition, [in] BSTR Bookmark,
+                              [in] long BookmarkId);
+        [id(5)] void Word([in] long StreamNumber, [in] VARIANT StreamPosition, [in] long CharacterPosition,
+                          [in] long Length);
+        [id(7)] void Sentence([in] long StreamNumber, [in] VARIANT StreamPosition, [in] long CharacterPosition,
+                              [in] long Length);
+        [id(6)] void Phoneme([in] long StreamNumber, [in] VARIANT StreamPosition, [in] long Duration,
+                             [in] short NextPhoneId, [in] long Feature, [in] short CurrentPhoneId);
+        [id(8)] void Viseme([in] long StreamNumber, [in] VARIANT StreamPosition, [in] long Duration,
+                            [in] long NextVisemeId, [in] long Feature, [in] long CurrentVisemeId);
+        [id(9)] void AudioLevel([in] long StreamNumber, [in] VARIANT StreamPosition, [in] long AudioLevel);
+        [id(10)] void EnginePrivate([in] long StreamNumber, [in] long StreamPosition, [in] VARIANT EngineData);
+    };
+
+    [
+        uuid(a910187f-0c7a-45ac-92cc-59edafb77b53),
+        helpstring("SpObjectTokenCategory Class")
+    ]
+    coclass SpObjectTokenCategory
+    {
+        interface ISpObjectTokenCategory;
+    }
+
+    [
+        uuid(ef411752-3736-4cb4-9c8c-8ef4ccb58efe),
+        helpstring("Object Token")
+    ]
+    coclass SpObjectToken
+    {
+        interface ISpObjectToken;
+        [default] interface ISpeechObjectToken;
+    }
+
+    [
+        uuid(715d9c59-4442-11d2-9605-00c04f8ee628),
+        helpstring("Speech Stream"),
+        restricted,
+        hidden
+    ]
+    coclass SpStream
+    {
+        interface ISpStream;
+    };
+
+    [
+        uuid(96749377-3391-11d2-9ee3-00c04f797396),
+        helpstring("SpVoice Class")
+    ]
+    coclass SpVoice
+    {
+        interface ISpVoice;
+        [default] interface ISpeechVoice;
+        [default, source] dispinterface _ISpeechVoiceEvents;
+    };
+
+    [
+        uuid(5fb7ef7d-dff4-468a-b6b7-2fcbd188f994),
+        helpstring("SpMemoryStream Class")
+    ]
+    coclass SpMemoryStream
+    {
+        interface ISpStream;
+        [default] interface ISpeechMemoryStream;
+    };
+
+    [
+        uuid(947812b3-2ae1-4644-ba86-9e90ded7ec91),
+        helpstring("SpFileStream Class")
+    ]
+    coclass SpFileStream
+    {
+        interface ISpStream;
+        [default] interface ISpeechFileStream;
+    };
+
+    [
+        uuid(a8c680eb-3d32-11d2-9ee7-00c04f797396)
+    ]
+    coclass SpMMAudioOut
+    {
+        interface ISpEventSource;
+        interface ISpEventSink;
+        interface ISpObjectWithToken;
+        interface ISpMMSysAudio;
+    };
+}

@@ -1,0 +1,11 @@
+# Which Mac voice, and how fast, speaks for each Windows voice when a Windows program asks for speech as audio
+# (SAPI streams, positional voices). One "Windows name = Mac voice, rate N" line each, for example
+# "Microsoft David = Daniel, rate 60". The Mac voice is a name "sommelier voices" lists, or a voice identifier.
+# The rate runs from 0 to 100, 50 being normal speed; leave it out and the voice speaks at its Spoken Content
+# rate, or the Sommelier voice's when it has none. Leave the voice out ("Microsoft Zira = rate 40") to set only
+# the rate. A "Sommelier = ..." line changes the default voice, which follows Spoken Content otherwise and also
+# speaks when no screen reader is running. A Windows voice with no line here, or one given a voice that is not
+# installed, speaks with the Sommelier voice. Changes take effect at once.
+Microsoft David = Karen
+Microsoft Mark = Daniel
+Microsoft Zira = Samantha

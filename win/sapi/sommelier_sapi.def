@@ -1,0 +1,7 @@
+LIBRARY sommelier_sapi.dll
+EXPORTS
+  DllGetClassObject PRIVATE
+  DllCanUnloadNow PRIVATE
+  DllRegisterServer PRIVATE
+  DllUnregisterServer PRIVATE
+  DllGetActivationFactory PRIVATE

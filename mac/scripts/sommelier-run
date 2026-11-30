@@ -1,0 +1,119 @@
+#!/bin/sh
+# Start Sommelier for one game, then run the game. Put it first in the game's Steam launch options:
+#   "/Users/<you>/Library/Application Support/Sommelier/sommelier-run" %command%
+# (in front of anything else already there). exec turns this process into the game's launch command, which
+# returns once the game has exited (NotProton waits for it). The helper watches that process and exits with it.
+#
+# A supervisor in the background keeps a helper up while the game runs: it starts the helper, waits on it, and
+# starts it again if it dies before the game is over. The game's forwarder reconnects by itself. When another
+# game's helper already holds the port, ours hands its game over to that one and exits, and the supervisor then
+# just checks every few seconds that some helper is still there.
+#
+# Options, before the command:
+#   --dll winhttp,version,...  load the game's own copy of these DLLs before Wine's builtin one (mod loaders
+#                              that proxy a system DLL: Doorstop's winhttp.dll, a version.dll, a winmm.dll).
+#                              Adds name=n,b to WINEDLLOVERRIDES, which NotProton passes on to the game.
+#                              `sommelier patch` says which a game needs.
+# SOMMELIER_ARGS adds helper options, for example SOMMELIER_ARGS=--verbose to log every spoken line.
+usage() {
+  echo "usage: sommelier-run [--dll name,...] <command>... (in Steam: sommelier-run %command%)" >&2
+  exit 2
+}
+while [ $# -gt 0 ]; do
+  case $1 in
+    --dll)
+      [ $# -ge 2 ] || usage
+      old_ifs=$IFS
+      IFS=,
+      for name in $2; do
+        case $name in
+          '' | *[!A-Za-z0-9_.-]*) IFS=$old_ifs; echo "sommelier-run: bad DLL name '$name'" >&2; usage ;;
+        esac
+        WINEDLLOVERRIDES="${WINEDLLOVERRIDES:+$WINEDLLOVERRIDES;}$name=n,b"
+      done
+      IFS=$old_ifs
+      export WINEDLLOVERRIDES
+      shift 2
+      ;;
+    --) shift; break ;;
+    -*) usage ;;
+    *) break ;;
+  esac
+done
+[ $# -gt 0 ] || usage
+here=$(cd "$(dirname "$0")" && pwd)
+helper="$here/helper/Sommelier"
+port="${SOMMELIER_PORT:-47800}"
+marker="$HOME/Library/Application Support/Sommelier/listening-$port"
+logdir="$HOME/Library/Logs"
+log="$logdir/Sommelier.log"
+game=$$
+mkdir -p "$logdir"
+if [ -f "$log" ] && [ "$(wc -c < "$log")" -gt 1048576 ]; then
+  mv -f "$log" "$log.old"
+fi
+
+note() {
+  echo "$(date '+%Y-%m-%d %H:%M:%S') run $*" >> "$log"
+}
+
+# The game's launch command still runs (a zombie waiting for Steam to collect it has exited).
+game_runs() {
+  state=$(ps -o stat= -p "$game" 2> /dev/null) || return 1
+  case $state in Z*) return 1 ;; esac
+  return 0
+}
+
+# Some helper serves this port: the marker names a process that runs.
+helper_runs() {
+  [ -f "$marker" ] || return 1
+  pid=$(cut -d ' ' -f 1 < "$marker")
+  case $pid in '' | *[!0-9]*) return 1 ;; esac
+  kill -0 "$pid" 2> /dev/null
+}
+
+supervise() {
+  starts=0
+  served_by=   # the other game's helper ours handed this game to
+  while game_runs; do
+    if [ -n "$served_by" ] && helper_runs && [ "$pid" = "$served_by" ]; then
+      sleep 2
+      continue
+    fi
+    if [ $starts -ge 10 ]; then
+      note "the helper keeps exiting; giving up for this game"
+      return
+    fi
+    if [ -n "$served_by" ]; then
+      note "the helper serving this game is gone or was replaced; starting ours again"
+    elif [ $starts -gt 0 ]; then
+      note "the helper is gone while the game runs; starting it again"
+      sleep 1
+    fi
+    starts=$((starts + 1))
+    served_by=
+    # Ours either serves this port or, when another helper holds it, asks that one to also wait for this
+    # game and exits; then it is that helper this loop watches.
+    # shellcheck disable=SC2086 # SOMMELIER_ARGS is a list of options
+    "$helper" --port "$port" --watch-pid "$game" $SOMMELIER_ARGS < /dev/null &
+    wait $!
+    if helper_runs; then
+      served_by=$pid
+    fi
+  done
+}
+
+if [ -x "$helper" ]; then
+  supervise >> "$log" 2>&1 < /dev/null &
+  supervisor=$!
+  # Up to five seconds for the helper to choose a voice and mark itself listening, so the game's first lines
+  # find it. If no helper comes up the game starts anyway; the forwarder connects whenever one does.
+  i=0
+  while ! helper_runs && [ $i -lt 50 ] && kill -0 $supervisor 2> /dev/null; do
+    sleep 0.1
+    i=$((i + 1))
+  done
+else
+  echo "sommelier-run: $helper is missing (run mac/install.sh); starting without Sommelier" >&2
+fi
+exec "$@"

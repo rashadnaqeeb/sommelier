@@ -1,0 +1,5 @@
+bin/
+obj/
+win/out/
+mac/App/.build/
+dist/
