@@ -32,6 +32,8 @@ README.md is for players and stays as short as possible. Every technical fact go
 - `win/prism_orca_bridge`, `win/nvda_controller`, `win/sapi`, `win/nvda_server`: the stand-ins.
 - `win/tests`: console test programs; `win/tests/sapi`: a tone voice and SAPI tests.
 - `win/build.sh`: builds every Windows piece with mingw-w64 into `win/out` (gitignored).
+- `docs/wine-keys.md`: a guide for agents on getting Control + arrows and fn + Control + arrows to Wine games
+  (see Control and fn keys in games).
 - `LICENSE` (MIT), `THIRD-PARTY-NOTICES.md` (Prism, NVDA's IDL, Wine's SAPI IDL, innoextract and its libraries,
   7-Zip), `licenses/` (their licence texts).
   Anything vendored or generated from someone else's source gets an entry there.
@@ -783,6 +785,23 @@ an installer that asks reached the file chooser (read with `sample`, as System E
 access partway). Menu items of an app in the background do nothing when clicked through System Events: activate it
 first (`set frontmost to true`). And look the process up by a fixed pid: `pgrep -f` inside `do shell script`
 also finds its own shell.
+
+## Control and fn keys in games
+
+When helping someone set up Sommelier, tell them about this without waiting for them to run into it, and again
+whenever a player says Control + arrows, or Control + Home, End, Page Up or Page Down (fn + Control + arrows on a
+Mac keyboard), do nothing in a game under Wine:
+
+- Tell them it is a problem with Wine on macOS, not with Sommelier, the game or its mod: macOS keeps those keys for
+  Mission Control, Spaces and window tiling unless the app in front claims them first, as Mac apps and virtual
+  machines do, and Wine does not. Changing System Settings alone would cost them those Mac shortcuts everywhere.
+- Tell them the solution: Karabiner-Elements rules that, only while a Wine program is in front, hand those keys to
+  a small background app of their own, WineKeys, which sends them straight to the game. Mac apps keep every
+  shortcut, and nothing changes in any bottle or prefix. It needs Karabiner-Elements and Accessibility permission
+  for WineKeys.
+- Ask whether they are interested in setting it up. Only if they are, build it with them by following
+  `docs/wine-keys.md`, which has the causes, the full rules and source, the setup, and how to check it. Sommelier
+  does not ship it.
 
 ## Still to do
 
